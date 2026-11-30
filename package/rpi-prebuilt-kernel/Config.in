@@ -1,0 +1,32 @@
+config BR2_PACKAGE_RPI_PREBUILT_KERNEL
+	bool "rpi-prebuilt-kernel"
+	depends on BR2_aarch64
+	depends on BR2_PACKAGE_RPI_FIRMWARE
+	depends on !BR2_LINUX_KERNEL
+	select BR2_PACKAGE_HOST_KMOD
+	select BR2_PACKAGE_HOST_KMOD_XZ
+	select BR2_PACKAGE_HOST_KMOD_ZSTD
+	help
+	  Use Raspberry Pi's prebuilt 64-bit kernel (kernel8.img) and
+	  its modules from the rpi-firmware archive instead of compiling
+	  a kernel. Device trees and GPU firmware come from the same
+	  archive, so all boot pieces match.
+
+if BR2_PACKAGE_RPI_PREBUILT_KERNEL
+
+config BR2_PACKAGE_RPI_PREBUILT_KERNEL_PRUNE
+	string "module directories to drop"
+	default "sound drivers/media drivers/gpu"
+	help
+	  Directories under lib/modules/<version>/kernel to remove.
+
+config BR2_PACKAGE_RPI_PREBUILT_KERNEL_REQUIRED
+	string "modules that must be present"
+	default "zram hci_uart brcmfmac"
+	help
+	  The build fails if any of these modules is missing.
+
+endif
+
+comment "rpi-prebuilt-kernel needs rpi-firmware, aarch64 and no Buildroot kernel"
+	depends on !BR2_aarch64 || !BR2_PACKAGE_RPI_FIRMWARE || BR2_LINUX_KERNEL

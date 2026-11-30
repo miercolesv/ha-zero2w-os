@@ -8,6 +8,7 @@ The official Home Assistant OS needs at least 2 GB of RAM and doesn't target thi
 
 | Choice | Why |
 |---|---|
+| Raspberry Pi's **prebuilt 64-bit kernel** | Same kernel Raspberry Pi ships and tests, taken from the same firmware release as the GPU firmware and device trees; nothing to compile. Unneeded module groups (sound, video, GPU) are dropped. |
 | Buildroot, aarch64, **musl** | Home Assistant dropped 32-bit ARM. musl lets the image use Home Assistant's own prebuilt `musllinux` wheels unchanged, so nothing is compiled for the target. |
 | **Native HA Core** (no Docker, no Supervisor) | Containers and the Supervisor cost RAM the board doesn't have. HA runs straight from BusyBox init and is restarted automatically. |
 | jemalloc via `LD_PRELOAD` | The same allocator setup the official HA containers use; musl's allocator is slow and fragments under Python. |
@@ -47,7 +48,7 @@ make              # downloads Buildroot 2026.08.2, builds output/images/sdcard.i
 make menuconfig   # change options; then `make savedefconfig`
 ```
 
-GitHub Actions builds the image on every push, smoke-tests it, and publishes a release for `v*` tags.
+GitHub Actions builds the image on every push, smoke-tests it, and publishes a release for `v*` tags. To build on a faster runner, set the repository variable `BUILD_RUNNER` (Settings → Secrets and variables → Actions → Variables), e.g. `ubicloud-standard-8` with the Ubicloud app installed.
 
 `scripts/smoke-test.sh output/target` runs the built system's Python under QEMU user-mode on an x86 host: it imports every preinstalled integration, starts Home Assistant, and waits for the web server. Needs `qemu-user-static`.
 

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Assemble the SD card image: boot (vfat) + rootfs A + empty rootfs B.
 set -euo pipefail
+shopt -s nullglob
 
 BOARD_DIR="$(dirname "$0")"
 GENIMAGE_CFG="${BINARIES_DIR}/genimage.cfg"
