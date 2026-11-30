@@ -17,7 +17,7 @@ KERNEL=$(sed -n 's/^kernel=//p' "${BINARIES_DIR}/rpi-firmware/config.txt")
 FILES+=( "${KERNEL}" )
 
 BOOT_FILES=$(printf '\\t\\t\\t"%s",\\n' "${FILES[@]}")
-ROOTFS_SIZE=$(stat -c %s "${BINARIES_DIR}/rootfs.ext4")
+ROOTFS_SIZE=$(stat -L -c %s "${BINARIES_DIR}/rootfs.ext4")
 sed -e "s|#BOOT_FILES#|${BOOT_FILES}|" -e "s|#ROOTFS_SIZE#|${ROOTFS_SIZE}|" \
 	"${BOARD_DIR}/genimage.cfg.in" > "${GENIMAGE_CFG}"
 

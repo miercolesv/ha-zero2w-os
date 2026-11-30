@@ -59,23 +59,39 @@ jobs:
             qemu-user-static
           pipx install uv
 
-      - name: Cache downloads
-        uses: actions/cache@v4
+      # Restore and save separately so caches are kept even when the
+      # build fails; the next attempt then starts warm.
+      - name: Restore download cache
+        uses: actions/cache/restore@v4
         with:
           path: dl
-          key: dl-${{ hashFiles('Makefile', 'configs/*') }}
+          key: dl-${{ hashFiles('Makefile', 'configs/*') }}-${{ github.run_id }}
           restore-keys: dl-
 
-      - name: Cache ccache
-        uses: actions/cache@v4
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
         with:
           path: ccache
-          key: ccache-${{ github.sha }}
+          key: ccache-${{ github.run_id }}
           restore-keys: ccache-
 
       - name: Build
         shell: bash
         run: make BR2_CCACHE_DIR="$BR2_CCACHE_DIR" 2>&1 | tee build.log
+
+      - name: Save download cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: dl
+          key: dl-${{ hashFiles('Makefile', 'configs/*') }}-${{ github.run_id }}
+
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ccache
+          key: ccache-${{ github.run_id }}
 
       - name: Smoke test (QEMU user-mode)
         run: scripts/smoke-test.sh output/target 1800
