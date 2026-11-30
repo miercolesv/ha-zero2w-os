@@ -25,7 +25,7 @@ jobs:
             board/zero2w/rootfs-overlay/etc/init.d/* \
             board/zero2w/rootfs-overlay/usr/sbin/ha-run \
             board/zero2w/rootfs-overlay/usr/libexec/ha-zero2w/common.sh
-          shellcheck -S warning -s bash board/zero2w/post-image.sh
+          shellcheck -S warning -s bash board/zero2w/post-image.sh scripts/*.sh
       - name: python syntax
         run: python3 -m py_compile package/homeassistant-core/src/*.py
 
@@ -51,7 +51,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential bc cpio file rsync unzip wget xz-utils
+            build-essential bc cpio file rsync unzip wget xz-utils \
+            qemu-user-static
           pipx install uv
 
       - name: Cache downloads
@@ -70,6 +71,9 @@ jobs:
 
       - name: Build
         run: make BR2_CCACHE_DIR="$BR2_CCACHE_DIR"
+
+      - name: Smoke test (QEMU user-mode)
+        run: scripts/smoke-test.sh output/target 1800
 
       - name: Package image
         id: pkg

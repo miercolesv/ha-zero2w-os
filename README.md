@@ -47,7 +47,9 @@ make              # downloads Buildroot 2026.08.2, builds output/images/sdcard.i
 make menuconfig   # change options; then `make savedefconfig`
 ```
 
-GitHub Actions builds the image on every push and publishes a release for `v*` tags.
+GitHub Actions builds the image on every push, smoke-tests it, and publishes a release for `v*` tags.
+
+`scripts/smoke-test.sh output/target` runs the built system's Python under QEMU user-mode on an x86 host: it imports every preinstalled integration, starts Home Assistant, and waits for the web server. Needs `qemu-user-static`.
 
 ### Customising Home Assistant
 

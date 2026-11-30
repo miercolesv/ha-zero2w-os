@@ -3,6 +3,7 @@
 set -eu
 
 TARGET="$1"
+BOARD_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 mkdir -p "$TARGET/data" "$TARGET/boot"
 
@@ -23,9 +24,10 @@ ln -snf /data/etc/ssh-root "$TARGET/root/.ssh"
 
 # Buildroot's ifupdown scripts would try to DHCP eth0; Wi-Fi is handled
 # by S41wifi. Keep loopback only.
+mkdir -p "$TARGET/etc/network"
 printf 'auto lo\niface lo inet loopback\n' > "$TARGET/etc/network/interfaces"
 
-VERSION="$(cd "$BR2_EXTERNAL_HA_ZERO2W_PATH" && git describe --tags --always --dirty 2>/dev/null || echo dev)"
+VERSION="$(cd "$BOARD_DIR" && git describe --tags --always --dirty 2>/dev/null || echo dev)"
 cat > "$TARGET/etc/os-release" <<OSR
 NAME="HA Zero2W OS"
 ID=ha-zero2w-os
