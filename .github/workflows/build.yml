@@ -72,7 +72,8 @@ jobs:
           restore-keys: ccache-
 
       - name: Build
-        run: make BR2_CCACHE_DIR="$BR2_CCACHE_DIR"
+        shell: bash
+        run: make BR2_CCACHE_DIR="$BR2_CCACHE_DIR" 2>&1 | tee build.log
 
       - name: Smoke test (QEMU user-mode)
         run: scripts/smoke-test.sh output/target 1800
@@ -98,8 +99,9 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: build-config
+          name: build-log
           path: |
+            build.log
             output/.config
             output/build/*/config.log
           if-no-files-found: ignore
