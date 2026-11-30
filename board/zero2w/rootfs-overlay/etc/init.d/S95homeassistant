@@ -1,0 +1,35 @@
+#!/bin/sh
+# Home Assistant itself is started by init (see /etc/inittab -> ha-run).
+# This script only stops it cleanly at shutdown, so the recorder database
+# is closed before the filesystems are unmounted.
+
+PIDFILE=/run/homeassistant.pid
+STOPFLAG=/run/homeassistant.stop
+
+start() {
+	rm -f "$STOPFLAG"
+}
+
+stop() {
+	touch "$STOPFLAG"
+	[ -f "$PIDFILE" ] || return 0
+	pid=$(cat "$PIDFILE")
+	printf 'Stopping Home Assistant: '
+	kill -TERM "$pid" 2>/dev/null
+	i=0
+	while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 90 ]; do
+		sleep 1
+		i=$((i + 1))
+	done
+	if kill -0 "$pid" 2>/dev/null; then
+		kill -KILL "$pid"
+		echo "killed"
+	else
+		echo "OK"
+	fi
+}
+
+case "$1" in
+	start | stop) "$1" ;;
+	*) echo "Usage: $0 {start|stop}"; exit 1 ;;
+esac

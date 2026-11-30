@@ -1,0 +1,65 @@
+# Integrations whose Python requirements are baked into the image.
+# Their manifest dependencies are added automatically. Anything not listed
+# here still works: Home Assistant installs it at runtime into /data.
+#
+# Deliberately left out (too heavy for 512 MB): default_config, cloud,
+# assist_pipeline, conversation, stream, go2rtc, camera.
+
+# Always loaded by Home Assistant
+analytics
+application_credentials
+backup
+brands
+frontend
+hardware
+isal
+labs
+logger
+marketplace
+network
+recorder
+system_health
+system_log
+zeroconf
+
+# Helpers and automation
+automation
+counter
+input_boolean
+input_button
+input_datetime
+input_number
+input_select
+input_text
+person
+scene
+schedule
+script
+tag
+timer
+zone
+
+# Discovery and radios
+bluetooth
+dhcp
+ssdp
+usb
+
+# Everyday integrations from the lean configuration.yaml
+config
+energy
+history
+image_upload
+logbook
+mobile_app
+my
+sun
+
+# MQTT (local Mosquitto broker ships with the image)
+mqtt
+
+# Set up automatically by onboarding
+google_translate
+met
+radio_browser
+shopping_list

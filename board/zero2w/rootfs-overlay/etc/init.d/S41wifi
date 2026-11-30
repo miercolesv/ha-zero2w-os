@@ -1,0 +1,40 @@
+#!/bin/sh
+# Bring up wlan0 with wpa_supplicant and DHCP (udhcpc).
+
+CONF=/data/etc/wpa_supplicant.conf
+IFACE=wlan0
+
+start() {
+	if [ ! -f "$CONF" ]; then
+		echo "wifi: not configured - add ha-config.txt to the BOOT partition"
+		return 0
+	fi
+	country=$(sed -n 's/^country=//p' "$CONF")
+	iw reg set "${country:-00}" 2>/dev/null
+
+	i=0
+	while [ ! -d "/sys/class/net/$IFACE" ] && [ "$i" -lt 20 ]; do
+		sleep 1
+		i=$((i + 1))
+	done
+	[ -d "/sys/class/net/$IFACE" ] || { echo "wifi: $IFACE not found"; return 1; }
+
+	ip link set "$IFACE" up
+	wpa_supplicant -B -s -i "$IFACE" -c "$CONF" -P /run/wpa_supplicant.pid
+	# Power saving on the onboard chip causes dropouts and lag.
+	iw dev "$IFACE" set power_save off 2>/dev/null
+	udhcpc -b -S -i "$IFACE" -p "/run/udhcpc.$IFACE.pid" -x "hostname:$(hostname)"
+}
+
+stop() {
+	for pid in "/run/udhcpc.$IFACE.pid" /run/wpa_supplicant.pid; do
+		[ -f "$pid" ] && kill "$(cat "$pid")" 2>/dev/null
+	done
+	ip link set "$IFACE" down 2>/dev/null
+}
+
+case "$1" in
+	start | stop) "$1" ;;
+	restart) stop; sleep 1; start ;;
+	*) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

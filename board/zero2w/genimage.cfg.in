@@ -1,0 +1,36 @@
+# Partition layout:
+#   p1 BOOT     vfat, firmware + kernel + ha-config.txt
+#   p2 rootfs-a ext4, read-only system (active)
+#   p3 rootfs-b reserved for A/B updates
+#   p4 data     ext4, created on first boot to fill the card
+image boot.vfat {
+	vfat {
+		label = "BOOT"
+		files = {
+#BOOT_FILES#
+		}
+	}
+	size = 64M
+}
+
+image sdcard.img {
+	hdimage {
+		partition-table-type = "mbr"
+	}
+
+	partition boot {
+		partition-type = 0xC
+		bootable = "true"
+		image = "boot.vfat"
+	}
+
+	partition rootfs-a {
+		partition-type = 0x83
+		image = "rootfs.ext4"
+	}
+
+	partition rootfs-b {
+		partition-type = 0x83
+		size = #ROOTFS_SIZE#
+	}
+}

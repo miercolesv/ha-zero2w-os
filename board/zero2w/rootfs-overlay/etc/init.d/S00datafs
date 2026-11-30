@@ -1,0 +1,55 @@
+#!/bin/sh
+# Mount the persistent data partition (p4) at /data.
+# On first boot it is created to fill the rest of the SD card.
+
+. /usr/libexec/ha-zero2w/common.sh
+
+create_data() {
+	disk=$(boot_disk)
+	dev=$(part 4)
+	echo "datafs: first boot, creating $dev"
+	echo ',,L' | sfdisk --append --no-reread --quiet "$disk" || return 1
+	partx --add --nr 4 "$disk" 2>/dev/null || partx --update "$disk"
+	i=0
+	while [ ! -b "$dev" ] && [ "$i" -lt 10 ]; do sleep 1; i=$((i + 1)); done
+	mkfs.ext4 -q -F -L hadata "$dev"
+}
+
+seed_data() {
+	mkdir -p /data/var/lib /data/etc/dropbear /data/etc/ssh-root \
+		/data/etc/mosquitto/conf.d /data/homeassistant /data/home /data/tmp
+	chmod 700 /data/etc/dropbear /data/etc/ssh-root
+	rm -rf /data/tmp/* 2>/dev/null
+	# Restore missing daemon state directories from the factory copy.
+	for src in /usr/share/factory/var/lib/*; do
+		[ -e "$src" ] || continue
+		[ -e "/data/var/lib/${src##*/}" ] || cp -a "$src" /data/var/lib/
+	done
+	if id mosquitto >/dev/null 2>&1; then
+		mkdir -p /data/var/lib/mosquitto
+		chown mosquitto: /data/var/lib/mosquitto
+	fi
+}
+
+start() {
+	dev=$(part 4)
+	if [ ! -b "$dev" ]; then
+		create_data || { echo "datafs: FAILED to create $dev"; return 1; }
+	fi
+	fsck.ext4 -p "$dev"
+	[ $? -ge 4 ] && fsck.ext4 -y "$dev"
+	mount -t ext4 -o noatime,commit=60 "$dev" /data || {
+		echo "datafs: FAILED to mount $dev"
+		return 1
+	}
+	seed_data
+}
+
+stop() {
+	sync
+}
+
+case "$1" in
+	start | stop) "$1" ;;
+	*) echo "Usage: $0 {start|stop}"; exit 1 ;;
+esac

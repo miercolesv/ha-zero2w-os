@@ -1,0 +1,44 @@
+#!/bin/sh
+# Run Home Assistant Core. init respawns this script whenever it exits,
+# which is how "Restart" in the UI works (HA exits with code 100).
+
+. /etc/default/homeassistant
+
+PIDFILE=/run/homeassistant.pid
+STOPFLAG=/run/homeassistant.stop
+
+# Set during shutdown by S95homeassistant: do not start again.
+if [ -e "$STOPFLAG" ]; then
+	exec sleep 3600
+fi
+
+if ! mountpoint -q /data; then
+	echo "ha-run: /data is not mounted, not starting Home Assistant" >&2
+	exec sleep 60
+fi
+
+PYVER=$(python3 -c 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')
+mkdir -p "$HA_CONFIG/themes" "$TMPDIR" "$HOME/.local/lib/python$PYVER/site-packages"
+
+if [ ! -f "$HA_CONFIG/configuration.yaml" ]; then
+	cp /usr/share/ha-zero2w/configuration.yaml "$HA_CONFIG/"
+	[ -f "$HA_CONFIG/automations.yaml" ] || echo "[]" > "$HA_CONFIG/automations.yaml"
+	touch "$HA_CONFIG/scripts.yaml" "$HA_CONFIG/scenes.yaml"
+fi
+
+started=$(date +%s)
+# shellcheck disable=SC2086 # HA_ARGS is a list of options
+python3 -m homeassistant --config "$HA_CONFIG" \
+	--log-file /var/log/home-assistant.log --log-rotate-days 1 $HA_ARGS \
+	>> /var/log/ha-console.log 2>&1 &
+pid=$!
+echo "$pid" > "$PIDFILE"
+wait "$pid"
+rc=$?
+rm -f "$PIDFILE"
+
+# Back off if it crashed early, so a broken config doesn't spin the CPU.
+if [ "$rc" -ne 100 ] && [ $(($(date +%s) - started)) -lt 60 ]; then
+	sleep 30
+fi
+exit "$rc"

@@ -1,0 +1,17 @@
+# Raspberry Pi Zero 2 W firmware configuration for HA Zero2W OS.
+arm_64bit=1
+kernel=Image
+
+# Cut-down GPU firmware: headless, frees ~100 MB RAM for Home Assistant.
+start_file=start_cd.elf
+fixup_file=fixup_cd.dat
+gpu_mem=16
+
+disable_splash=1
+disable_overscan=1
+camera_auto_detect=0
+display_auto_detect=0
+dtparam=audio=off
+
+# Bluetooth keeps the full PL011 UART; serial console runs on the mini UART.
+enable_uart=1

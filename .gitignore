@@ -1,0 +1,4 @@
+/output/
+/buildroot-*/
+*.tar.xz
+__pycache__/

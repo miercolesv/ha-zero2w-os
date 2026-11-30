@@ -1,0 +1,37 @@
+# HA Zero2W OS - lean starting configuration.
+#
+# "default_config:" is intentionally not used: it loads voice (Assist),
+# cloud, go2rtc and camera streaming, which do not fit in 512 MB of RAM.
+# Add any of them here if you really need them.
+
+frontend:
+  themes: !include_dir_merge_named themes
+
+config:
+history:
+logbook:
+energy:
+mobile_app:
+my:
+sun:
+image_upload:
+system_health:
+
+# Discovery and radios
+zeroconf:
+ssdp:
+dhcp:
+usb:
+bluetooth:
+
+# Keep the SQLite database small and spare the SD card.
+recorder:
+  purge_keep_days: 5
+  commit_interval: 30
+
+logger:
+  default: warning
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml

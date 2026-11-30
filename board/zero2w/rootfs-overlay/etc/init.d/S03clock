@@ -1,0 +1,27 @@
+#!/bin/sh
+# No RTC on the Zero 2 W: restore the last saved time at boot so logs and
+# TLS are sane before NTP syncs, and save it hourly and at shutdown.
+
+FILE=/data/.clock
+PIDFILE=/run/clocksave.pid
+
+save() { date +%s > "$FILE.tmp" && mv "$FILE.tmp" "$FILE"; }
+
+start() {
+	if [ -f "$FILE" ]; then
+		saved=$(cat "$FILE")
+		[ "$saved" -gt "$(date +%s)" ] 2>/dev/null && date -s "@$saved" >/dev/null
+	fi
+	( while sleep 3600; do save; done ) &
+	echo $! > "$PIDFILE"
+}
+
+stop() {
+	[ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null
+	mountpoint -q /data && save
+}
+
+case "$1" in
+	start | stop) "$1" ;;
+	*) echo "Usage: $0 {start|stop}"; exit 1 ;;
+esac

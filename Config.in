@@ -1,0 +1,1 @@
+source "$BR2_EXTERNAL_HA_ZERO2W_PATH/package/homeassistant-core/Config.in"

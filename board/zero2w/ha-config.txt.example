@@ -1,0 +1,16 @@
+# HA Zero2W OS first-boot settings.
+#
+# Copy this file to "ha-config.txt" on the BOOT partition and fill it in.
+# It is applied on the next boot, then renamed to "ha-config.txt.applied"
+# with the Wi-Fi password removed. Drop a new ha-config.txt to change settings.
+
+# Wi-Fi (2.4 GHz only on the Zero 2 W). COUNTRY is the 2-letter ISO code (e.g. PT, GB, US).
+WIFI_SSID=
+WIFI_PASSWORD=
+WIFI_COUNTRY=
+
+# Network name; Home Assistant will be at http://<HOSTNAME>.local:8123
+HOSTNAME=homeassistant
+
+# Optional: SSH public key for root login (password login is disabled).
+SSH_PUBLIC_KEY=

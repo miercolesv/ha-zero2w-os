@@ -1,0 +1,47 @@
+config BR2_PACKAGE_HOMEASSISTANT_CORE
+	bool "homeassistant-core"
+	depends on BR2_aarch64
+	depends on BR2_TOOLCHAIN_USES_MUSL
+	depends on BR2_PACKAGE_PYTHON3
+	select BR2_PACKAGE_PYTHON3_BZIP2
+	select BR2_PACKAGE_PYTHON3_DECIMAL
+	select BR2_PACKAGE_PYTHON3_PYEXPAT
+	select BR2_PACKAGE_PYTHON3_SQLITE
+	select BR2_PACKAGE_PYTHON3_SSL
+	select BR2_PACKAGE_PYTHON3_UNICODEDATA
+	select BR2_PACKAGE_PYTHON3_XZ
+	select BR2_PACKAGE_PYTHON3_ZLIB
+	select BR2_PACKAGE_PYTHON3_ZSTD
+	select BR2_PACKAGE_CA_CERTIFICATES
+	select BR2_PACKAGE_JEMALLOC
+	select BR2_PACKAGE_ZLIB
+	help
+	  Home Assistant Core, installed natively (no container) from
+	  prebuilt musllinux aarch64 wheels. Needs "uv" on the build host.
+
+	  https://www.home-assistant.io/
+
+if BR2_PACKAGE_HOMEASSISTANT_CORE
+
+config BR2_PACKAGE_HOMEASSISTANT_CORE_VERSION
+	string "Home Assistant version"
+	default "2026.11.3"
+
+config BR2_PACKAGE_HOMEASSISTANT_CORE_INTEGRATIONS
+	string "integration list"
+	default "$(BR2_EXTERNAL_HA_ZERO2W_PATH)/package/homeassistant-core/integrations.txt"
+	help
+	  File listing integrations whose requirements are preinstalled.
+
+config BR2_PACKAGE_HOMEASSISTANT_CORE_LANGUAGES
+	string "backend translation languages"
+	default "en"
+	help
+	  Space-separated language codes whose integration translations
+	  are kept (e.g. "en pt de"). English is always kept. Dropping
+	  the others saves roughly 290 MB.
+
+endif
+
+comment "homeassistant-core needs an aarch64 musl toolchain and python3"
+	depends on !BR2_aarch64 || !BR2_TOOLCHAIN_USES_MUSL || !BR2_PACKAGE_PYTHON3

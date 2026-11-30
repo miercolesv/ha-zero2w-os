@@ -1,0 +1,96 @@
+#!/bin/sh
+# Apply settings from ha-config.txt on the BOOT partition (Wi-Fi, hostname,
+# SSH key), then rename it to ha-config.txt.applied without the password.
+
+. /usr/libexec/ha-zero2w/common.sh
+
+CFG=/boot/ha-config.txt
+
+# get KEY -> value of the last KEY=value line, CR and one pair of quotes removed
+get() {
+	v=$(sed -n "s/^[[:space:]]*$1[[:space:]]*=//p" "$CFG" | tail -n 1 | tr -d '\r')
+	v=$(printf '%s' "$v" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+	case "$v" in
+		\"*\") v=${v#\"}; v=${v%\"} ;;
+		\'*\') v=${v#\'}; v=${v%\'} ;;
+	esac
+	printf '%s' "$v"
+}
+
+apply_wifi() {
+	ssid=$(get WIFI_SSID)
+	[ -n "$ssid" ] || return 0
+	pass=$(get WIFI_PASSWORD)
+	country=$(get WIFI_COUNTRY | tr '[:lower:]' '[:upper:]')
+	printf '%s' "$country" | grep -qE '^[A-Z]{2}$' || country=00
+	ssid_hex=$(printf '%s' "$ssid" | od -An -tx1 | tr -d ' \n')
+
+	umask 077
+	{
+		echo "ctrl_interface=/run/wpa_supplicant"
+		echo "country=$country"
+		echo "network={"
+		echo "	ssid=$ssid_hex"
+		echo "	scan_ssid=1"
+		if [ -z "$pass" ]; then
+			echo "	key_mgmt=NONE"
+		else
+			len=${#pass}
+			if [ "$len" -lt 8 ] || [ "$len" -gt 63 ]; then
+				echo "bootcfg: WIFI_PASSWORD must be 8-63 characters" >&2
+				return 1
+			fi
+			echo "	key_mgmt=WPA-PSK WPA-PSK-SHA256 SAE"
+			echo "	ieee80211w=1"
+			echo "	psk=\"$pass\""
+		fi
+		echo "}"
+	} > /data/etc/wpa_supplicant.conf.new || return 1
+	mv /data/etc/wpa_supplicant.conf.new /data/etc/wpa_supplicant.conf
+	echo "bootcfg: Wi-Fi set to \"$ssid\" (country $country)"
+}
+
+apply_hostname() {
+	name=$(get HOSTNAME)
+	[ -n "$name" ] || return 0
+	if printf '%s' "$name" | grep -qE '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$'; then
+		echo "$name" > /data/etc/hostname
+	else
+		echo "bootcfg: invalid HOSTNAME '$name' ignored" >&2
+	fi
+}
+
+apply_ssh_key() {
+	key=$(get SSH_PUBLIC_KEY)
+	[ -n "$key" ] || return 0
+	keys=/data/etc/ssh-root/authorized_keys
+	touch "$keys"
+	grep -qxF "$key" "$keys" || echo "$key" >> "$keys"
+	chmod 600 "$keys"
+}
+
+start() {
+	mount -t vfat -o ro,umask=077 "$(part 1)" /boot || return 0
+	if [ -f "$CFG" ]; then
+		echo "bootcfg: applying $CFG"
+		apply_wifi
+		apply_hostname
+		apply_ssh_key
+		if mount -o remount,rw /boot; then
+			sed 's/^\([[:space:]]*WIFI_PASSWORD[[:space:]]*=\).*/\1/' "$CFG" > "$CFG.applied" \
+				&& rm -f "$CFG"
+			sync
+			mount -o remount,ro /boot
+		fi
+	fi
+	[ -s /data/etc/hostname ] && hostname -F /data/etc/hostname
+}
+
+stop() {
+	:
+}
+
+case "$1" in
+	start | stop) "$1" ;;
+	*) echo "Usage: $0 {start|stop}"; exit 1 ;;
+esac

@@ -1,0 +1,105 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          shellcheck -s sh board/zero2w/post-build.sh \
+            board/zero2w/rootfs-overlay/etc/init.d/* \
+            board/zero2w/rootfs-overlay/usr/sbin/ha-run \
+            board/zero2w/rootfs-overlay/usr/libexec/ha-zero2w/common.sh
+          shellcheck -s bash board/zero2w/post-image.sh
+      - name: python syntax
+        run: python3 -m py_compile package/homeassistant-core/src/*.py
+
+  image:
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      BR2_DL_DIR: ${{ github.workspace }}/dl
+      BR2_CCACHE_DIR: ${{ github.workspace }}/ccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc cpio file rsync unzip wget xz-utils
+          pipx install uv
+
+      - name: Cache downloads
+        uses: actions/cache@v4
+        with:
+          path: dl
+          key: dl-${{ hashFiles('Makefile', 'configs/*') }}
+          restore-keys: dl-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ccache
+          key: ccache-${{ github.sha }}
+          restore-keys: ccache-
+
+      - name: Build
+        run: make BR2_CCACHE_DIR="$BR2_CCACHE_DIR"
+
+      - name: Package image
+        id: pkg
+        run: |
+          VERSION=$(git describe --tags --always)
+          NAME=ha-zero2w-os-$VERSION
+          mkdir -p dist
+          xz -T0 -6 -c output/images/sdcard.img > dist/$NAME.img.xz
+          (cd dist && sha256sum $NAME.img.xz > $NAME.img.xz.sha256)
+          ls -lh dist output/images
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pkg.outputs.name }}
+          path: dist/
+          retention-days: 14
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-config
+          path: |
+            output/.config
+            output/build/*/config.log
+          if-no-files-found: ignore
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes

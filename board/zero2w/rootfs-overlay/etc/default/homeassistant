@@ -1,0 +1,15 @@
+# Environment for Home Assistant Core (read by /usr/sbin/ha-run).
+HA_CONFIG=/data/homeassistant
+HA_ARGS=""
+
+# Runtime-installed integration packages go to the user site under $HOME,
+# because the system site-packages live on the read-only root.
+export HOME=/data/home
+export TMPDIR=/data/tmp
+export UV_EXTRA_INDEX_URL="https://wheels.home-assistant.io/musllinux-index/"
+export UV_NO_CACHE=1
+
+# jemalloc, as in the official HA containers: musl's allocator is slow and
+# fragments badly under Python. Short decay times return memory sooner.
+export LD_PRELOAD=/usr/lib/libjemalloc.so.2
+export MALLOC_CONF="background_thread:true,metadata_thp:disabled,narenas:2,dirty_decay_ms:5000,muzzy_decay_ms:5000"
