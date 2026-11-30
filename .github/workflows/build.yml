@@ -34,8 +34,8 @@ jobs:
   image:
     needs: lint
     # Set the repository variable BUILD_RUNNER (e.g. ubicloud-standard-8)
-    # to build on a faster runner.
-    runs-on: ${{ vars.BUILD_RUNNER || 'ubuntu-24.04' }}
+    # to use a different runner.
+    runs-on: ${{ vars.BUILD_RUNNER || 'ubicloud-standard-30' }}
     timeout-minutes: 360
     env:
       BR2_DL_DIR: ${{ github.workspace }}/dl
