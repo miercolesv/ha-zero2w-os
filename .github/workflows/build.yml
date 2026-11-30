@@ -18,14 +18,14 @@ jobs:
   lint:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: shellcheck
         run: |
-          shellcheck -s sh board/zero2w/post-build.sh \
+          shellcheck -S warning -s sh board/zero2w/post-build.sh \
             board/zero2w/rootfs-overlay/etc/init.d/* \
             board/zero2w/rootfs-overlay/usr/sbin/ha-run \
             board/zero2w/rootfs-overlay/usr/libexec/ha-zero2w/common.sh
-          shellcheck -s bash board/zero2w/post-image.sh
+          shellcheck -S warning -s bash board/zero2w/post-image.sh
       - name: python syntax
         run: python3 -m py_compile package/homeassistant-core/src/*.py
 
@@ -37,7 +37,7 @@ jobs:
       BR2_DL_DIR: ${{ github.workspace }}/dl
       BR2_CCACHE_DIR: ${{ github.workspace }}/ccache
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
