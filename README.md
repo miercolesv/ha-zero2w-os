@@ -48,7 +48,7 @@ make              # downloads Buildroot 2026.08.2, builds output/images/sdcard.i
 make menuconfig   # change options; then `make savedefconfig`
 ```
 
-GitHub Actions builds the image on every push, smoke-tests it, and publishes a release for `v*` tags. The image builds on a 30-core Ubicloud runner (`ubicloud-standard-30`; needs the Ubicloud GitHub app on this repo). To use another runner, set the repository variable `BUILD_RUNNER` (Settings → Secrets and variables → Actions → Variables), e.g. `ubuntu-24.04`.
+GitHub Actions builds the image on every push, smoke-tests it, and publishes a release for `v*` tags. To build on a different runner, set the repository variable `BUILD_RUNNER` (Settings → Secrets and variables → Actions → Variables), e.g. `ubicloud-standard-16`.
 
 `scripts/smoke-test.sh output/target` runs the built system's Python under QEMU user-mode on an x86 host: it imports every preinstalled integration, starts Home Assistant, and waits for the web server. Needs `qemu-user-static`.
 
