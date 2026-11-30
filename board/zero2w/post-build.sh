@@ -34,3 +34,8 @@ ID=ha-zero2w-os
 VERSION_ID=$VERSION
 PRETTY_NAME="HA Zero2W OS $VERSION"
 OSR
+
+# Wi-Fi and Bluetooth firmware for the Zero 2 W's CYW43436 radio.
+for fw in brcm/brcmfmac43436-sdio.bin brcm/BCM43430B0.hcd; do
+	[ -e "$TARGET/lib/firmware/$fw" ] || echo "WARNING: firmware $fw not found" >&2
+done

@@ -5,6 +5,12 @@
 . /usr/libexec/ha-zero2w/common.sh
 
 CFG=/boot/ha-config.txt
+ERRORS=/run/bootcfg.errors
+
+err() {
+	echo "bootcfg: $*" >&2
+	echo "# ERROR: $*" >> "$ERRORS"
+}
 
 # get KEY -> value of the last KEY=value line, CR and one pair of quotes removed
 get() {
@@ -37,7 +43,8 @@ apply_wifi() {
 		else
 			len=${#pass}
 			if [ "$len" -lt 8 ] || [ "$len" -gt 63 ]; then
-				echo "bootcfg: WIFI_PASSWORD must be 8-63 characters" >&2
+				err "WIFI_PASSWORD must be 8-63 characters; Wi-Fi not changed"
+				rm -f /data/etc/wpa_supplicant.conf.new
 				return 1
 			fi
 			echo "	key_mgmt=WPA-PSK WPA-PSK-SHA256 SAE"
@@ -56,7 +63,7 @@ apply_hostname() {
 	if printf '%s' "$name" | grep -qE '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$'; then
 		echo "$name" > /data/etc/hostname
 	else
-		echo "bootcfg: invalid HOSTNAME '$name' ignored" >&2
+		err "invalid HOSTNAME '$name' ignored"
 	fi
 }
 
@@ -73,12 +80,15 @@ start() {
 	mount -t vfat -o ro,umask=077 "$(part 1)" /boot || return 0
 	if [ -f "$CFG" ]; then
 		echo "bootcfg: applying $CFG"
+		: > "$ERRORS"
 		apply_wifi
 		apply_hostname
 		apply_ssh_key
 		if mount -o remount,rw /boot; then
-			sed 's/^\([[:space:]]*WIFI_PASSWORD[[:space:]]*=\).*/\1/' "$CFG" > "$CFG.applied" \
-				&& rm -f "$CFG"
+			{
+				sed 's/^\([[:space:]]*WIFI_PASSWORD[[:space:]]*=\).*/\1/' "$CFG"
+				cat "$ERRORS"
+			} > "$CFG.applied" && rm -f "$CFG"
 			sync
 			mount -o remount,ro /boot
 		fi

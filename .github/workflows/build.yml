@@ -26,6 +26,8 @@ jobs:
             board/zero2w/rootfs-overlay/usr/sbin/ha-run \
             board/zero2w/rootfs-overlay/usr/libexec/ha-zero2w/common.sh
           shellcheck -S warning -s bash board/zero2w/post-image.sh scripts/*.sh
+      - name: boot config test
+        run: sudo scripts/test-bootcfg.sh
       - name: python syntax
         run: python3 -m py_compile package/homeassistant-core/src/*.py
 

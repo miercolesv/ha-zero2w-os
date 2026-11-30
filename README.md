@@ -16,7 +16,7 @@ The official Home Assistant OS needs at least 2 GB of RAM and doesn't target thi
 | Read-only root, state on `/data` | Survives power cuts, and leaves room for A/B updates later. |
 | Lean `configuration.yaml` | `default_config` is replaced by an explicit list, leaving out voice/Assist, cloud, go2rtc and camera streaming. |
 
-Included services: Home Assistant Core, Mosquitto MQTT (localhost only by default), BlueZ for the onboard Bluetooth, wpa_supplicant (WPA2/WPA3), Dropbear SSH (key-only), NTP, hardware watchdog.
+Included services: Home Assistant Core, avahi (answers for `<hostname>.local`), Mosquitto MQTT (localhost only by default), BlueZ for the onboard Bluetooth, wpa_supplicant (WPA2/WPA3), Dropbear SSH (key-only), NTP, hardware watchdog.
 
 ### SD card layout
 
